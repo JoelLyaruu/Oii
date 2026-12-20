@@ -76,10 +76,14 @@ Object.assign(T.sw,{profile:'Wasifu',yourName:'Jina lako',yourRating:'Alama zako
   shots:['Mbele, moja kwa moja','Upande wa kushoto','Upande wa kulia','Nyuma','Mbele, pembe ya 45°'],addPhoto:'Weka picha',retake:'Piga tena',licOk:'Leseni imehakikiwa (kuigiza)',nidaOk:'NIDA imehakikiwa (kuigiza)',photosOk:'Picha za chombo: 5 kati ya 5',review:'Maombi yanapitiwa',reviewSub:'Kwenye app kamili, timu ya Oii itaidhinisha akaunti yako kabla hujaanza kazi.',drvRating:'Alama za udereva'});
 Object.assign(T.en,{installHint:"Install Oii on your phone: open your browser's Share or menu button, then choose Add to Home Screen.",outside:'You are outside the test area, which covers central Dar es Salaam. Move the map to set your pickup.',noGps:'Your location is not available. Allow location for Oii in your phone settings, or move the map to set your pickup.'});
 Object.assign(T.sw,{installHint:'Weka Oii kwenye simu yako: fungua kitufe cha Share au menyu ya kivinjari, kisha chagua Add to Home Screen.',outside:'Uko nje ya eneo la majaribio, ambalo ni katikati ya Dar es Salaam. Sogeza ramani kuweka mahali pa kuchukuliwa.',noGps:'Mahali ulipo hapapatikani. Ruhusu Oii kutumia mahali kwenye mipangilio ya simu yako, au sogeza ramani kuweka mahali pa kuchukuliwa.'});
+Object.assign(T.en,{obTitle:'Welcome to Oii',obSub:'Create your account to get started.',obName:'Full name',obPhone:'Mobile number',obGo:'Create account',obNote:'Prototype: your details stay on this device and no code is sent.',errObName:'Enter your name.',
+  roleTitle:'How will you use Oii?',roleRide:'I need rides',roleRideSub:'Book rides and deliveries around the city.',roleDrive:'I want to drive',roleDriveSub:'Register your vehicle and take trips.',roleNote:'You can change this later from your profile.',resetApp:'Reset the app and start again'});
+Object.assign(T.sw,{obTitle:'Karibu Oii',obSub:'Fungua akaunti yako ili uanze.',obName:'Jina kamili',obPhone:'Namba ya simu',obGo:'Fungua akaunti',obNote:'Jaribio: taarifa zako zinabaki kwenye kifaa hiki na hakuna namba ya uthibitisho inayotumwa.',errObName:'Weka jina lako.',
+  roleTitle:'Utatumiaje Oii?',roleRide:'Nahitaji usafiri',roleRideSub:'Agiza safari na usafirishaji wa mizigo mjini.',roleDrive:'Nataka kuendesha',roleDriveSub:'Sajili chombo chako upokee safari.',roleNote:'Unaweza kubadilisha baadaye kwenye wasifu wako.',resetApp:'Anza upya app'});
 const KIND={area:['Area','Eneo'],road:['Road','Barabara'],hospital:['Hospital','Hospitali'],clinic:['Clinic','Zahanati'],marketplace:['Market','Soko'],university:['University','Chuo kikuu'],college:['College','Chuo'],school:['School','Shule'],bank:['Bank','Benki'],restaurant:['Restaurant','Mgahawa'],cafe:['Café','Mkahawa'],bar:['Bar','Baa'],fuel:['Fuel station','Kituo cha mafuta'],place_of_worship:['Place of worship','Nyumba ya ibada'],bus_station:['Bus station','Kituo cha mabasi'],ferry_terminal:['Ferry','Kivuko'],police:['Police','Polisi'],pharmacy:['Pharmacy','Duka la dawa'],cinema:['Cinema','Sinema'],embassy:['Embassy','Ubalozi'],townhall:['Government office','Ofisi ya serikali'],library:['Library','Maktaba'],hotel:['Hotel','Hoteli'],guest_house:['Guest house','Nyumba ya wageni'],museum:['Museum','Makumbusho'],attraction:['Attraction','Kivutio'],mall:['Shopping mall','Jengo la maduka'],supermarket:['Supermarket','Supamaketi'],aerodrome:['Airport','Uwanja wa ndege'],terminal:['Airport terminal','Jengo la abiria'],stadium:['Stadium','Uwanja wa michezo'],park:['Park','Bustani'],station:['Station','Kituo']};
 
 /* ---------- State ---------- */
-let S={screen:'home',lang:'en',pick:null,dest:null,ride:'normal',pay:{method:'momo',via:null,phone:'',prov:null},stars:0,view:null,name:'',trips:[],drvReg:null};
+let S={screen:'home',lang:'en',pick:null,dest:null,ride:'normal',pay:{method:'momo',via:null,phone:'',prov:null},stars:0,view:null,name:'',trips:[],drvReg:null,reg:null,role:null};
 const R={ready:false,route:null,appr:null,cars:[],phase:0,dur:0,pin:'4729',payAfter:null};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const t=k=>T[S.lang][k];
@@ -273,7 +277,7 @@ function payLabel(){const p=S.pay;return p.method==='cash'?t('payCash'):p.via===
 const payReady=()=>S.pay.method==='cash'||!!S.pay.via;
 
 function paint(){
-  document.documentElement.lang=S.lang;$('#langBtn').textContent=S.lang==='en'?'SW':'EN';
+  document.documentElement.lang=S.lang;$('#langBtn').textContent=$('#obLang').textContent=S.lang==='en'?'SW':'EN';
   $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('#q').placeholder=t('searchPh');
   $$('[data-screen]').forEach(e=>e.hidden=e.dataset.screen!==S.screen);
   $('#pin').style.display=(S.screen==='home'||S.screen==='pickdest')&&R.ready?'':'none';
@@ -370,7 +374,7 @@ function startCall(kind){$('#call').hidden=false;$('#callKind').textContent=t(ki
 function endCall(){clearInterval(R.callT);$('#call').hidden=true}
 
 /* ---------- Rider profile ---------- */
-function save(){try{localStorage.setItem('oii.v1',JSON.stringify({lang:S.lang,pay:S.pay,ride:S.ride,name:S.name,trips:S.trips,drvReg:S.drvReg}))}catch(e){}}
+function save(){try{localStorage.setItem('oii.v1',JSON.stringify({lang:S.lang,pay:S.pay,ride:S.ride,name:S.name,trips:S.trips,drvReg:S.drvReg,reg:S.reg,role:S.role}))}catch(e){}}
 $('#pName').addEventListener('input',e=>{S.name=e.target.value.slice(0,40);paintExtra()});
 function paintExtra(){
   $('#msg').placeholder=t('msgPh');$('#pName').placeholder=t('yourName');
@@ -403,6 +407,20 @@ function dvClick(b){
   if(b.id==='dvSubmit'){const miss=DV.photos.filter(x=>!x).length;if(dvErr(4,miss?t('errShots')(miss):'')){S.drvReg={name:DV.name,tier:DV.tier,car:DV.car,plate:DV.plate,status:'review'};save();dvShow(5)}return true}
   return false}
 
+/* ---------- First launch: account, then role ---------- */
+function obShow(n){$('#onb').hidden=false;$$('[data-ob]').forEach(e=>e.hidden=+e.dataset.ob!==n)}
+function openDrive(){$('#profile').hidden=true;$('#drive').hidden=false;if(!$('#dvName').value)$('#dvName').value=S.name;dvShow(S.drvReg?5:DV.step)}
+function obClick(b){
+  if(b.id==='obLang'){S.lang=S.lang==='en'?'sw':'en';paint();return true}
+  if(b.id==='obNext'){const n=$('#obName').value.trim();let d=$('#obPhone').value.replace(/\D/g,'');if(d.startsWith('255'))d=d.slice(3);if(d.startsWith('0'))d=d.slice(1);
+    const msg=n.length<2?t('errObName'):!/^[67]\d{8}$/.test(d)?t('phoneBad'):'';$('#obErr').textContent=msg;$('#obErr').hidden=!msg;if(msg)return true;
+    S.reg={name:n,phone:d};S.name=n;if(!S.pay.phone)S.pay.phone=d;obShow(2);paint();return true}
+  if(b.dataset.role){S.role=b.dataset.role;$('#onb').hidden=true;paint();if(S.role==='driver')openDrive();else if(HOSTED&&R.ready&&S.screen==='home')locate(false);return true}
+  if(b.id==='resetBtn'){try{localStorage.removeItem('oii.v1');localStorage.removeItem('oii.hint')}catch(e){}
+    Object.assign(S,{reg:null,role:null,name:'',trips:[],drvReg:null,stars:0,pay:{method:'momo',via:null,phone:'',prov:null}});DV.step=1;DV.tier=null;DV.photos=[null,null,null,null,null];
+    for(const id of['obName','obPhone','dvName','dvCar','dvPlate'])$('#'+id).value='';$$('[data-tier]').forEach(x=>x.setAttribute('aria-pressed','false'));$('#profile').hidden=true;$('#drive').hidden=true;if(R.ready)go('home');obShow(1);return true}
+  return false}
+
 /* ---------- Phone features: GPS pickup and the install hint (only when hosted, not inside the Claude preview) ---------- */
 const HOSTED=self===top&&location.protocol==='https:';
 function locate(asked){if(!navigator.geolocation){if(asked)say(t('noGps'));return}
@@ -416,6 +434,7 @@ function hintShow(){let off=false;try{off=localStorage.getItem('oii.hint')==='x'
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='dlgOk')return void($('#dlg').hidden=true);
+  if(obClick(b))return;
   if(b.id==='hintX'){try{localStorage.setItem('oii.hint','x')}catch(e){}return void($('#hint').hidden=true)}
   if(b.id==='langBtn'){S.lang=S.lang==='en'?'sw':'en';if(S.screen==='drivers'){const k=R.sel;buildDrivers();R.sel=k}paint();if(!$('#search').hidden)runSearch();return}
   if(b.id==='profBtn'){$('#pName').value=S.name;$('#profile').hidden=false;return paint()}
@@ -462,7 +481,8 @@ document.addEventListener('click',e=>{
 /* ---------- Start, and survive a reload ---------- */
 async function start(saved){
   if(!(saved&&saved.lang)){try{saved=Object.assign(JSON.parse(localStorage.getItem('oii.v1')||'{}'),saved||{})}catch(e){}}
-  if(saved&&saved.lang){S.lang=saved.lang;if(saved.pay)S.pay=saved.pay;if(saved.ride in TARIFF)S.ride=saved.ride;if(saved.name)S.name=String(saved.name);if(Array.isArray(saved.trips))S.trips=saved.trips;if(saved.drvReg&&saved.drvReg.tier in TARIFF)S.drvReg=saved.drvReg}
+  if(saved&&saved.lang){S.lang=saved.lang;if(saved.pay)S.pay=saved.pay;if(saved.ride in TARIFF)S.ride=saved.ride;if(saved.name)S.name=String(saved.name);if(Array.isArray(saved.trips))S.trips=saved.trips;if(saved.drvReg&&saved.drvReg.tier in TARIFF)S.drvReg=saved.drvReg;if(saved.reg&&saved.reg.phone){S.reg=saved.reg;S.role=saved.role||'rider'}}
+  if(!S.reg)obShow(1);else if(!S.role)obShow(2);
   paint();size();new ResizeObserver(()=>{size()}).observe(cv);requestAnimationFrame(frame);
   try{await loadMap()}catch(err){$('#splashMsg').textContent=t('mapErr');return}
   if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('12px Coelacanth'),document.fonts.load('700 12px Coelacanth'),document.fonts.load('italic 12px Coelacanth')]).then(()=>dirty=true,()=>{});
@@ -470,9 +490,9 @@ async function start(saved){
   S.pick={x:nX[n],y:nY[n],n,label:address(nX[n],nY[n])};
   R.ready=true;{const sp=$('#loading');sp.classList.add('out');setTimeout(()=>sp.hidden=true,450)}V.cx=S.pick.x;V.cy=S.pick.y;V.z=saved&&saved.view?saved.view[2]:.5;clampView();spawnCars();
   if(saved&&saved.dest&&['ride','finding','coming','trip','arrive','rate'].includes(saved.screen)){const d=nearestNode(saved.dest.x,saved.dest.y);S.dest={x:nX[d],y:nY[d],n:d,name:saved.dest.name};go('ride')}else go('home');
-  hintShow();if(HOSTED&&S.screen==='home')locate(false);
+  hintShow();if(S.reg&&S.role==='driver')openDrive();else if(HOSTED&&S.reg&&S.role&&S.screen==='home')locate(false);
 }
 const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(()=>({screen:S.screen,lang:S.lang,ride:S.ride,pay:S.pay,name:S.name,trips:S.trips,drvReg:S.drvReg,view:S.view,pick:S.pick&&{x:S.pick.x,y:S.pick.y},dest:S.dest&&{x:S.dest.x,y:S.dest.y,name:S.dest.name}}));
+if(hot&&hot.snapshot)hot.snapshot(()=>({screen:S.screen,lang:S.lang,ride:S.ride,pay:S.pay,name:S.name,trips:S.trips,drvReg:S.drvReg,reg:S.reg,role:S.role,view:S.view,pick:S.pick&&{x:S.pick.x,y:S.pick.y},dest:S.dest&&{x:S.dest.x,y:S.dest.y,name:S.dest.name}}));
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
 if('serviceWorker'in navigator&&HOSTED)navigator.serviceWorker.register('sw.js').catch(()=>{});

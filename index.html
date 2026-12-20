@@ -379,6 +379,7 @@ html,body{overscroll-behavior:none}
     <div class="lbl" data-t="history">Trip history</div><div class="rows" id="hist"></div>
     <div class="lbl" data-t="driveLbl">Drive with Oii</div>
     <button class="out" id="driveBtn">—</button>
+    <button class="link" id="resetBtn" data-t="resetApp">Reset the app and start again</button>
   </div>
 
   <div class="over" id="drive" hidden>
@@ -410,6 +411,31 @@ html,body{overscroll-behavior:none}
     </div>
     <div class="pv" data-dv="5" id="dvProf" hidden></div>
     <p class="fine" id="dvNote" data-t="dvNote">Prototype: nothing is checked, uploaded or stored. Use made-up numbers, not your real ones.</p>
+  </div>
+
+  <style>
+  #onb{z-index:8;justify-content:center;gap:14px}
+  #onb .wm{font:italic 400 3.4rem/1 var(--display)}
+  .obtop{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px}
+  .role{padding:18px 16px}
+  </style>
+  <div class="over" id="onb" hidden>
+    <div class="obtop"><button class="sq" id="obLang" aria-label="Switch language">SW</button></div>
+    <div class="pv" data-ob="1">
+      <div class="wm">Oii</div>
+      <h1 data-t="obTitle">Welcome to Oii</h1><p class="sub" data-t="obSub">Create your account to get started.</p>
+      <label class="lbl" for="obName" data-t="obName">Full name</label><div class="field"><input id="obName" autocomplete="name" maxlength="40"></div>
+      <label class="lbl" for="obPhone" data-t="obPhone">Mobile number</label><div class="field"><span>+255</span><input id="obPhone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="712 345 678" maxlength="13"></div>
+      <p class="err" id="obErr" hidden></p>
+      <button class="go" id="obNext" data-t="obGo">Create account</button>
+      <p class="fine" data-t="obNote">Prototype: your details stay on this device and no code is sent.</p>
+    </div>
+    <div class="pv" data-ob="2" hidden>
+      <h1 data-t="roleTitle">How will you use Oii?</h1>
+      <button class="opt main role" data-role="rider"><b data-t="roleRide">I need rides</b><small data-t="roleRideSub">Book rides and deliveries around the city.</small></button>
+      <button class="opt role" data-role="driver"><b data-t="roleDrive">I want to drive</b><small data-t="roleDriveSub">Register your vehicle and take trips.</small></button>
+      <p class="fine" data-t="roleNote">You can change this later from your profile.</p>
+    </div>
   </div>
 
   <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><div><p id="dlgMsg"></p><button class="go" id="dlgOk">OK</button></div></div>
