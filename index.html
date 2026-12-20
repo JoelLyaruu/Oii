@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14305F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Oii">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Oii ride app prototype</title>
+<meta name="claude:search" content="Oii is a clickable prototype of a ride-hailing phone app for Dar es Salaam, in black and white with two shades of blue and a serif typeface. A rider sets a pickup on a real street map, searches for a destination, compares bodaboda, bajaji and car fares on a real route, pays by mobile money number, USSD code or cash, and follows the driver to arrival. English and Swahili. Similar in kind to Bolt or Uber rider apps; sample drivers and fares.">
+<style>
+/* Plan: black ink on white paper. A real street map fills the top; one hairline-ruled sheet below. Coelacanth throughout; black fill marks the single main action. */
+@font-face{font-family:Coelacanth;src:url(fonts/Coelacanth.otf) format("opentype");font-weight:400;font-display:swap}
+@font-face{font-family:Coelacanth;src:url(fonts/CoelacanthBold.otf) format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:Coelacanth;src:url(fonts/CoelacanthIt.otf) format("opentype");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Coelacanth Display";src:url(fonts/CoelacanthDisplay.otf) format("opentype");font-display:swap}
+:root{--ink:#0b0b0b;--paper:#fff;--wash:#f3f3f3;--line:#d6d6d6;--mute:#666;--sea:#e3e3e3;
+--body:Coelacanth,"Iowan Old Style","Palatino Linotype",Georgia,serif;--display:"Coelacanth Display",Coelacanth,Georgia,serif;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#ececec;color:var(--ink);font:400 17px/1.35 var(--body);font-variant-numeric:lining-nums tabular-nums;display:flex;justify-content:center;align-items:center}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.phone{position:relative;width:100%;max-width:430px;height:100%;max-height:900px;display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+@media (min-width:480px) and (min-height:700px){.phone{height:calc(100% - 32px);border:1px solid var(--ink);border-radius:28px}}
+.map{position:relative;flex:1 1 0;min-height:170px;background:var(--sea);touch-action:none;overflow:hidden}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.bar{position:absolute;inset:0 0 auto 0;display:flex;align-items:flex-start;justify-content:space-between;padding:12px 14px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.brand{background:var(--paper);border:1px solid var(--ink);border-radius:999px;padding:4px 16px 6px;font:italic 400 1.55rem/1 var(--display);letter-spacing:.01em}
+.brand small{font:400 .62rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-left:8px;vertical-align:middle}
+.sq{min-width:44px;height:44px;padding:0 10px;background:var(--paper);border:1px solid var(--ink);border-radius:10px;font-weight:700;font-size:.85rem;display:grid;place-items:center}
+.zoom{position:absolute;right:14px;bottom:30px;display:flex;flex-direction:column;gap:8px}
+.zoom .sq{font-size:1.2rem;line-height:1}
+.attr{position:absolute;left:8px;bottom:22px;font-size:.62rem;color:#333;background:#ffffffd9;padding:1px 6px;border-radius:4px;text-decoration:none}
+.pin{position:absolute;left:50%;top:50%;width:34px;height:46px;margin:-46px 0 0 -17px;pointer-events:none;transition:transform .15s}
+.pin.up{transform:translateY(-8px)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-style:italic;color:var(--mute);background:var(--sea)}
+</style>
+<main class="phone" id="app">
+  <div class="splash" id="loading"><b>Oii</b><p id="splashMsg">Dar es Salaam</p></div>
+  <div class="map" id="mapBox">
+    <canvas id="map" role="img" aria-label="Street map of Dar es Salaam showing your pickup point, your route and nearby drivers"></canvas>
+    <svg class="pin" id="pin" viewBox="0 0 34 46" aria-hidden="true"><path d="M17 45C17 45 32 27 32 16A15 15 0 0 0 2 16C2 27 17 45 17 45Z" fill="#14305F" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>
+    <div class="bar">
+      <div class="brand">Oii<small data-t="proto">Prototype</small></div>
+      <div class="tr"><button class="sq" id="langBtn" aria-label="Switch language">SW</button><button class="sq" id="profBtn" aria-label="Your profile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg></button></div>
+    </div>
+    <div class="zoom">
+      <button class="sq" id="zin" aria-label="Zoom in">+</button>
+      <button class="sq" id="zout" aria-label="Zoom out">−</button>
+      <button class="sq" id="loc" aria-label="Centre the map">◎</button>
+    </div>
+    <a class="attr" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+  </div>
+
+<style>
+.sheet{flex:0 0 auto;background:var(--paper);border-top:1px solid var(--ink);border-radius:18px 18px 0 0;margin-top:-16px;position:relative;padding:18px 18px 20px;display:flex;flex-direction:column;gap:14px;max-height:66%;overflow-y:auto}
+.scr{display:flex;flex-direction:column;gap:14px}
+h1{font:400 1.55rem/1.15 var(--display);text-wrap:balance}
+h2{font:400 1.3rem/1.15 var(--display)}
+.lbl{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.sub{color:var(--mute);font-size:.92rem}
+.od{display:grid;grid-template-columns:14px 1fr;gap:12px;align-items:center}
+.od i{width:12px;height:12px;border-radius:50%;border:3px solid var(--ink)}
+.od i.end{border-radius:0;background:var(--ink)}
+.od small{display:block;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.od b{font-weight:700;display:block;overflow-wrap:anywhere}
+.od em{grid-column:2;font-size:.82rem;color:var(--mute)}
+.where{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border:1px solid var(--ink);border-radius:10px;font-size:1.15rem;text-align:left;width:100%}
+.where i{width:12px;height:12px;background:var(--ink)}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line);text-align:left;width:100%}
+.row b{font-weight:700}.row small{grid-column:1;color:var(--mute);font-size:.85rem}.row span{grid-row:1/3;grid-column:2;align-self:center;color:var(--mute);font-size:.85rem}
+.go{min-height:58px;width:100%;border-radius:10px;background:var(--ink);color:var(--paper);font-weight:700;font-size:1.1rem;letter-spacing:.01em;padding:0 16px}
+.go:active{background:#333}
+.out{min-height:52px;width:100%;border-radius:10px;border:1px solid var(--ink);font-weight:700}
+.link{align-self:flex-start;min-height:40px;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.fine{font-size:.78rem;color:var(--mute)}
+</style>
+  <section class="sheet" aria-live="polite">
+    <div class="scr" data-screen="home">
+      <div class="hint" id="hint" hidden><span data-t="installHint"></span><button class="sq" id="hintX" aria-label="Dismiss">×</button></div>
+      <div class="od"><i></i><div><small data-t="pickup">Pickup</small><b id="pickTxt">Magomeni, Dar es Salaam</b></div><em data-t="moveMap">Move the map to change your pickup point</em></div>
+      <button class="where" id="whereBtn"><i></i><span data-t="whereTo">Where to?</span></button>
+      <div class="lbl"><span data-t="saved">Saved places</span> · <span data-t="sample">sample</span></div>
+      <div class="rows">
+        <button class="row one" data-fav="home"><b data-t="fHome">Home</b><small>Sinza</small></button>
+        <button class="row one" data-fav="work"><b data-t="fWork">Work</b><small>Posta, Kivukoni</small></button>
+        <button class="row one" data-fav="market"><b>Kariakoo Market</b><small>Kariakoo</small></button>
+        <button class="row one" data-fav="airport"><b>DAR</b><small>Terminal 3</small></button>
+      </div>
+    </div>
+
+    <div class="scr" data-screen="pickdest" hidden>
+      <button class="link" data-go="home">‹ <span data-t="back">Back</span></button>
+      <h1 data-t="setOnMap">Move the map to your destination</h1>
+      <div class="od"><i class="end"></i><div><small data-t="destLbl">Destination</small><b id="pdTxt">—</b></div></div>
+      <button class="go" id="pdOk" data-t="confirmDest">Confirm destination</button>
+    </div>
+
+<style>
+.trip{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.trip .sq{border-color:var(--line)}
+.trip b{font-weight:700;display:block;overflow-wrap:anywhere}.trip small{color:var(--mute);font-size:.88rem}
+.rides{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.ride{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:center;padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.ride svg{width:52px;height:34px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ride b{font-weight:700;display:block}.ride small{color:var(--mute);font-size:.84rem}
+.ride .fare{font-weight:700;font-size:1.05rem;text-align:right}
+.ride[aria-checked="true"]{background:var(--ink);color:var(--paper);border-radius:10px;border-bottom-color:transparent}
+.ride[aria-checked="true"] svg{stroke:var(--paper)}.ride[aria-checked="true"] small{color:#cfcfcf}
+.payrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;min-height:52px;text-align:left;width:100%;border-bottom:1px solid var(--line);padding-bottom:6px}
+.payrow b{font-weight:700;text-align:right}
+</style>
+    <div class="scr" data-screen="ride" hidden>
+      <div class="trip"><button class="sq" data-go="home" aria-label="Back">‹</button><div><b id="rTo">—</b><small id="rSum">—</small></div><button class="link" id="editDest" data-t="change">Change</button></div>
+      <div class="rides" role="radiogroup" aria-label="Ride type">
+        <button class="ride tier" role="radio" data-ride="small" aria-checked="false"><div><b>Small Oii</b><small class="meta" data-r="small"></small></div><span class="fare" data-r="small"></span></button>
+        <button class="ride tier" role="radio" data-ride="normal" aria-checked="true"><div><b>Normal Oii</b><small class="meta" data-r="normal"></small></div><span class="fare" data-r="normal"></span></button>
+        <button class="ride tier" role="radio" data-ride="large" aria-checked="false"><div><b>Large Oii</b><small class="meta" data-r="large"></small></div><span class="fare" data-r="large"></span></button>
+        <button class="ride tier" role="radio" data-ride="lux" aria-checked="false"><div><b>Lux Oii</b><small class="meta" data-r="lux"></small></div><span class="fare" data-r="lux"></span></button>
+        <button class="ride tier" role="radio" data-ride="delivery" aria-checked="false"><div><b>Delivery Oii</b><small class="meta" data-r="delivery"></small></div><span class="fare" data-r="delivery"></span></button>
+      </div>
+      <button class="payrow" id="payRow"><span class="lbl" data-t="payment">Payment</span><b id="payTxt">—</b><span aria-hidden="true">›</span></button>
+      <button class="go" id="reqBtn">Request</button>
+      <p class="fine" data-t="fareNote">Sample fares. Real fares would follow LATRA rates.</p>
+    </div>
+
+    <div class="scr" data-screen="drivers" hidden>
+      <div class="trip"><button class="sq" data-go="ride" aria-label="Back">‹</button><div><b id="dTitle">—</b><small id="dCount"></small></div><div class="nav"><button class="sq" id="cPrev" aria-label="Previous driver">◂</button><button class="sq" id="cNext" aria-label="Next driver">▸</button></div></div>
+      <div class="car" id="carousel" tabindex="0" aria-label="Drivers near you"></div>
+      <p class="fine" data-t="swipeHint">Swipe to compare drivers. The map highlights the one in view.</p>
+      <button class="go" id="pickDrv">—</button>
+    </div>
+
+<style>
+.wait{height:4px;background:var(--line);overflow:hidden}
+.wait i{display:block;width:35%;height:100%;background:var(--ink);animation:slide 1.3s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(186%)}}
+.eta{font:400 2.3rem/1 var(--display)}
+.eta small{font:400 1rem var(--body);color:var(--mute)}
+.driver{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.face{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--paper);font:400 1.4rem var(--display)}
+.driver b{font-weight:700;display:block}.driver small{color:var(--mute);font-size:.86rem}
+.plate{font-weight:700;border:1.5px solid var(--ink);border-radius:6px;padding:5px 9px;white-space:nowrap;letter-spacing:.04em}
+.code{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:.92rem}
+.code b{font:400 1.5rem var(--display);letter-spacing:.2em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.track{height:4px;background:var(--line)}.track i{display:block;height:100%;width:0;background:var(--ink)}
+.sos{background:var(--ink);color:var(--paper)}
+</style>
+    <div class="scr" data-screen="finding" hidden>
+      <h1 data-t="finding">Finding a driver near you</h1>
+      <div class="wait" aria-hidden="true"><i></i></div>
+      <p class="sub" id="findSub"></p>
+      <button class="out" data-go="ride" data-t="cancel">Cancel</button>
+    </div>
+
+    <div class="scr" data-screen="coming" hidden>
+      <div class="lbl" data-t="coming">Your driver is on the way</div>
+      <div class="eta"><span id="etaNum">3</span> <small data-t="min">min</small></div>
+      <div class="driver"><div class="face dInit">J</div><div><b class="dName">—</b><small class="dVeh">—</small></div><span class="plate dPlate">—</span></div>
+      <div class="code"><span data-t="tell">Give the driver this code when you board</span><b id="pinCode">4729</b></div>
+      <div class="four"><button class="out" data-open="chat" data-t="chat">Chat</button><button class="out" data-call="audio" data-t="callS">Call</button><button class="out" data-call="video" data-t="videoS">Video</button><button class="out" data-dlg="share" data-t="shareS">Share</button></div>
+      <button class="link" data-go="ride" data-t="cancelRide">Cancel ride</button>
+    </div>
+
+    <div class="scr" data-screen="trip" hidden>
+      <div class="lbl"><span data-t="onWay">On the way to</span> <span class="destName">—</span></div>
+      <div class="eta"><span id="tripNum">12</span> <small data-t="min">min</small> <small id="tripKm"></small></div>
+      <div class="track" aria-hidden="true"><i id="tripBar"></i></div>
+      <div class="driver"><div class="face dInit">J</div><div><b class="dName">—</b><small class="dVeh">—</small></div><span class="plate dPlate">—</span></div>
+      <div class="three"><button class="out" data-open="chat" data-t="chat">Chat</button><button class="out" data-dlg="share" data-t="shareS">Share</button><button class="out sos" data-dlg="sos" data-t="sos">Emergency</button></div>
+    </div>
+
+<style>
+.bill{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:12px 0}
+.bill b{font:400 1.8rem var(--display)}
+.paynow{display:flex;flex-direction:column;gap:10px}
+.ussd{font:400 2rem/1 var(--display);letter-spacing:.06em}
+.paynow ol{padding-left:1.2em;display:flex;flex-direction:column;gap:4px;font-size:.95rem}
+.paynow a{color:var(--ink);font-weight:700}
+.stars{display:flex;justify-content:space-between}
+.stars button{flex:1;min-height:54px;font-size:2rem;line-height:1;color:var(--line)}
+.stars button.on{color:var(--ink)}
+</style>
+    <div class="scr" data-screen="arrive" hidden>
+      <h1 data-t="arrived">You have arrived</h1>
+      <div class="bill"><span data-t="total">Trip total</span><b class="billAmt">TSh 0</b></div>
+      <div class="paynow" id="payNow"></div>
+      <button class="go" id="paidBtn">—</button>
+      <button class="link" id="switchPay" data-t="payOther">Pay another way</button>
+    </div>
+
+    <div class="scr" data-screen="rate" hidden>
+      <h1 data-t="thanks">Thank you for riding with Oii</h1>
+      <p id="theyRated"></p>
+      <p class="sub" id="paidNote"></p>
+      <div class="lbl" data-t="how">Rate your driver</div>
+      <div class="stars" id="stars" role="radiogroup" aria-label="Rating"><button aria-label="1">★</button><button aria-label="2">★</button><button aria-label="3">★</button><button aria-label="4">★</button><button aria-label="5">★</button></div>
+      <button class="go" id="doneBtn" data-t="finish">Done</button>
+    </div>
+  </section>
+
+<style>
+.over{position:absolute;inset:0;background:var(--paper);z-index:4;display:flex;flex-direction:column;padding:16px 18px;gap:12px}
+.shead{display:flex;align-items:center;gap:12px}
+.field{display:flex;align-items:center;gap:10px;min-height:54px;border:1px solid var(--ink);border-radius:10px;padding:0 14px;flex:1}
+.field input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:1.1rem}
+.field span{color:var(--mute)}
+.over>.field{flex:0 0 auto}
+.results{overflow-y:auto;flex:1;display:flex;flex-direction:column}
+.dim{background:#0b0b0b8c;justify-content:flex-end;padding:0}
+.psheet{background:var(--paper);border-radius:18px 18px 0 0;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:92%;overflow-y:auto}
+.phead{display:flex;justify-content:space-between;align-items:center}
+.pv{display:flex;flex-direction:column;gap:12px}
+.opt{display:block;text-align:left;width:100%;padding:14px 16px;border:1px solid var(--ink);border-radius:10px}
+.opt b{font-weight:700;font-size:1.1rem;display:block}.opt small{color:var(--mute);font-size:.88rem}
+.opt.main{background:var(--ink);color:var(--paper)}.opt.main small{color:#cfcfcf}
+.opt.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.provs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.provs .opt{min-height:84px}
+.err{color:var(--ink);font-weight:700;font-size:.9rem}
+.dlg{position:absolute;inset:0;background:#0b0b0b8c;display:grid;place-items:end center;z-index:6}
+.dlg div{width:100%;background:var(--paper);border-radius:18px 18px 0 0;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+</style>
+<style>
+.over{overflow-y:auto;overflow-x:hidden}.over>*{min-width:0;max-width:100%}#pay{z-index:5}
+.send .field,.pcard>div{min-width:0}.send .sq{flex:0 0 auto}
+.tr{display:flex;gap:8px}
+.row.one{display:flex;gap:6px;align-items:baseline;padding:11px 0}.row.one small::before{content:"– "}
+.ride.tier{grid-template-columns:1fr auto;padding:8px 10px}
+.go:disabled{background:#9a9a9a}
+.nav{display:flex;gap:6px}
+.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;min-width:0;padding-bottom:2px;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
+.dcard{flex:0 0 84%;min-width:0;scroll-snap-align:center;border:1px solid var(--ink);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.dtop{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}.dtop .face{width:44px;height:44px;font-size:1.2rem}
+.dtop b{display:block;font-weight:700}.dtop small{color:var(--mute);font-size:.84rem}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.four .out,.three .out,.three .go{min-height:48px;font-size:.95rem;padding:0 4px}
+.grow{flex:1;min-width:0}.grow b{display:block;font-weight:700}.grow small{color:var(--mute);font-size:.84rem}
+.shead .txt{font-size:.82rem;padding:0 12px}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0;min-height:120px}
+.msg{max-width:78%;padding:9px 13px;border-radius:14px;border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--ink);color:var(--paper);border-color:var(--ink)}.msg.vn{font-style:italic}
+.send{display:flex;gap:8px;align-items:center}.send .sq{height:54px;min-width:58px;font-size:.82rem}.sq.inv{background:var(--ink);color:var(--paper)}
+.rec{display:flex;gap:10px;align-items:baseline;justify-content:space-between;border:1px solid var(--ink);border-radius:10px;padding:10px 14px}
+.call{background:var(--ink);color:var(--paper);align-items:center;justify-content:center;text-align:center;z-index:7;gap:16px}
+.call .lbl,.call .fine{color:#bdbdbd}.call .face{background:var(--paper);color:var(--ink)}
+.face.big{width:84px;height:84px;font-size:2.2rem}
+.vid{width:100%;aspect-ratio:4/3;border:1px solid #777;border-radius:10px;display:grid;place-items:center;color:#bdbdbd;font-style:italic;padding:12px}
+.call .three{width:100%}.call .out{border-color:var(--paper);color:var(--paper)}.call .out[aria-pressed="true"]{background:var(--paper);color:var(--ink)}.call .go{background:var(--paper);color:var(--ink)}
+.pcard{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}.pcard b{display:block;font-weight:700;font-size:1.15rem}.pcard small{color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.stats div{padding:10px 0}.stats b{display:block;font:400 1.5rem var(--display)}.stats small{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:999px}.chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{position:relative;border:1px dashed var(--ink);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;cursor:pointer;min-height:118px}
+.shot.has{border-style:solid}.shot:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.shot img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}.shot .num{font:400 2rem var(--display);color:var(--mute)}
+.shot b{font-weight:700;font-size:.95rem}.shot small{color:var(--mute);font-size:.82rem}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.checks{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px}
+.strip{display:flex;gap:6px;overflow-x:auto}.strip img{height:64px;border-radius:6px}
+</style>
+<style>
+/* Two shades of blue: navy for actions, bright blue for the journey, a pale tint for selection and the sea. */
+:root{--accent:#14305F;--accent2:#3F7FD9;--tint:#E4ECF7;--tintInk:#0E2B54;--sea:#E4ECF7}
+.go,.opt.main,.sq.inv,.face,.chips button[aria-pressed="true"]{background:var(--accent)}
+.go:active{background:#0e2247}.go:disabled{background:#9aa3b3}
+.msg.me{background:var(--accent);border-color:var(--accent)}
+.ride[aria-checked="true"]{background:var(--tint);color:var(--tintInk);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ride[aria-checked="true"] small{color:var(--tintInk)}
+.wait i,.track i{background:var(--accent2)}.stars button.on{color:var(--accent2)}
+.call{background:var(--accent)}.call .face,.call .go,.call .out[aria-pressed="true"]{background:var(--paper);color:var(--accent)}
+.opt.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.brand{color:var(--accent);border-color:var(--accent)}
+.where i,.od i.end{background:var(--accent)}.od i{border-color:var(--accent)}
+.dcard{border-color:var(--accent)}
+</style>
+<style>
+/* Navy is the main surface everywhere except the map; text and the main action are white. */
+.sheet,.over:not(.dim),.psheet,.dlg div{--paper:#14305F;--ink:#fff;--line:rgba(255,255,255,.24);--mute:#B9C6DE;--accent:#fff;--accent2:#8DB8F5;--tint:#24498A;--tintInk:#fff;background:var(--paper);color:var(--ink);color-scheme:dark}
+.sheet{border-top-color:transparent}
+.sheet ::placeholder,.over ::placeholder{color:var(--mute);opacity:1}
+.sheet .go:active,.over .go:active,.dlg .go:active{background:#dfe7f5}
+.sheet .go:disabled,.over .go:disabled{background:#5b6f96;color:#c9d3e6}
+.opt.main small{color:#4a5f86}
+.call{background:var(--paper);color:var(--ink)}
+.call .face,.call .go,.call .out[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.call .out{border-color:var(--ink);color:var(--ink)}
+.call .lbl,.call .fine{color:var(--mute)}.vid{border-color:var(--line);color:var(--mute)}
+</style>
+<style>
+/* Installed-app behaviour: safe areas, loading screen, install hint. */
+html,body{overscroll-behavior:none}
+@media (max-width:479px){body{background:#14305F}}
+.bar{padding-top:max(12px,env(safe-area-inset-top))}
+.sheet{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.over:not(.dim){padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.psheet,.dlg div{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.splash{position:absolute;inset:0;z-index:9;background:#14305F;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .4s}
+.splash.out{opacity:0;pointer-events:none}
+.splash b{font:italic 400 5.5rem/1 var(--display)}
+.splash p{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:#B9C6DE;text-align:center;padding:0 24px}
+.hint{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.88rem}.hint span{flex:1}
+</style>
+  <div class="over" id="search" hidden>
+    <div class="shead"><button class="sq" id="searchClose" aria-label="Close search">‹</button><h2 data-t="whereTo">Where to?</h2></div>
+    <div class="od"><i></i><div><small data-t="pickup">Pickup</small><b id="sPick">—</b></div></div>
+    <div class="field"><span aria-hidden="true">■</span><input id="q" type="search" autocomplete="off" aria-label="Destination" placeholder="Search a place, street or building"></div>
+    <button class="link" id="onMapBtn" data-t="chooseOnMap">Choose on the map instead</button>
+    <div class="results" id="results"></div>
+  </div>
+
+  <div class="over dim" id="pay" hidden>
+    <div class="psheet" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+      <div class="phead"><h2 id="payTitle" data-t="payTitle">How will you pay?</h2><button class="sq" id="payClose" aria-label="Close">×</button></div>
+      <div class="pv" data-pv="root">
+        <div class="lbl" data-t="momo">Mobile money</div>
+        <button class="opt main" id="optNum"><b data-t="optNum">Enter my number</b><small data-t="optNumSub">We send a payment request to your phone. You approve it with your PIN.</small></button>
+        <button class="opt" id="optUssd"><b data-t="optUssd">Pay by USSD</b><small data-t="optUssdSub">Choose your mobile money service and dial its code yourself.</small></button>
+        <div class="lbl" data-t="orLbl">Or</div>
+        <button class="opt" id="optCash"><b data-t="cash">Cash</b><small data-t="cashSub">Pay the driver when you arrive.</small></button>
+      </div>
+      <div class="pv" data-pv="num" hidden>
+        <label class="lbl" for="phone" data-t="phoneLbl">Mobile money number</label>
+        <div class="field"><span>+255</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="712 345 678" maxlength="13"></div>
+        <p class="err" id="phoneErr" hidden></p>
+        <button class="go" id="saveNum" data-t="saveNum">Use this number</button>
+        <button class="link" data-pvgo="root">‹ <span data-t="back">Back</span></button>
+      </div>
+      <div class="pv" data-pv="ussd" hidden>
+        <div class="lbl" data-t="pickNet">Choose your mobile money service</div>
+        <div class="provs">
+          <button class="opt" data-prov="mpesa"><b>M-Pesa</b><small>Vodacom · *150*00#</small></button>
+          <button class="opt" data-prov="mixx"><b>Mixx by Yas</b><small>Yas · *150*01#</small></button>
+          <button class="opt" data-prov="airtel"><b>Airtel Money</b><small>Airtel · *150*60#</small></button>
+          <button class="opt" data-prov="halo"><b>HaloPesa</b><small>Halotel · *150*88#</small></button>
+        </div>
+        <button class="link" data-pvgo="root">‹ <span data-t="back">Back</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="over" id="chat" hidden>
+    <div class="shead"><button class="sq" data-close="chat" aria-label="Close chat">‹</button><div class="grow"><b class="dName">—</b><small class="dVeh"></small></div><button class="sq txt" data-call="audio" data-t="callS">Call</button><button class="sq txt" data-call="video" data-t="videoS">Video</button></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="rec" id="rec" hidden><span><b id="recT">0:00</b> <span data-t="recording">Recording voice note…</span></span><button class="link" id="recStop" data-t="send">Send</button></div>
+    <form class="send" id="sendForm"><div class="field"><input id="msg" autocomplete="off" aria-label="Message"></div><button type="button" class="sq" id="micBtn" data-t="voice">Voice</button><button class="sq inv" id="sendBtn" data-t="send">Send</button></form>
+    <p class="fine" data-t="chatNote">Prototype: replies are simulated. Nothing is recorded or sent.</p>
+  </div>
+
+  <div class="over call" id="call" hidden>
+    <div class="lbl" id="callKind"></div><div class="face big dInit">J</div><h1 class="dName">—</h1><p id="callSt"></p>
+    <div class="vid" id="vid" hidden><span data-t="vidNote">Live video appears here in the finished app</span></div>
+    <div class="three"><button class="out" id="muteBtn" aria-pressed="false" data-t="mute">Mute</button><button class="out" id="spkBtn" aria-pressed="false" data-t="speaker">Speaker</button><button class="go" id="endCall" data-t="endCall">End call</button></div>
+    <p class="fine" data-t="callNote">Prototype: no real call is placed.</p>
+  </div>
+
+  <div class="over" id="profile" hidden>
+    <div class="shead"><button class="sq" data-close="profile" aria-label="Close profile">‹</button><h2 data-t="profile">Profile</h2></div>
+    <div class="pcard"><div class="face big" id="pInit">?</div><div><div class="field"><input id="pName" autocomplete="name" aria-label="Your name" maxlength="40"></div><small id="pPhone"></small></div></div>
+    <div class="stats"><div><b id="pRating">—</b><small data-t="yourRating">Your rating</small></div><div><b id="pTrips">0</b><small data-t="trips">Trips</small></div></div>
+    <button class="payrow" id="pPay"><span class="lbl" data-t="payment">Payment</span><b id="pPayTxt">—</b><span aria-hidden="true">›</span></button>
+    <div class="lbl" data-t="history">Trip history</div><div class="rows" id="hist"></div>
+    <div class="lbl" data-t="driveLbl">Drive with Oii</div>
+    <button class="out" id="driveBtn">—</button>
+  </div>
+
+  <div class="over" id="drive" hidden>
+    <div class="shead"><button class="sq" data-close="drive" aria-label="Close">‹</button><h2 data-t="driveLbl">Drive with Oii</h2></div>
+    <div class="lbl" id="dvSteps"></div>
+    <div class="pv" data-dv="1">
+      <h1 data-t="dv1">Your driving licence</h1>
+      <label class="lbl" for="dvName" data-t="fullName">Full name, as on the licence</label><div class="field"><input id="dvName" autocomplete="name" maxlength="60"></div>
+      <label class="lbl" for="dvLic" data-t="licNo">Driving licence number</label><div class="field"><input id="dvLic" autocomplete="off" placeholder="4001234567" maxlength="20"></div>
+      <p class="err" id="dvErr1" hidden></p><button class="go" id="dvVerifyLic" data-t="verifyLic">Verify licence</button>
+    </div>
+    <div class="pv" data-dv="2" hidden>
+      <h1 data-t="dv2">National ID (NIDA)</h1><p class="sub" data-t="dv2sub">A second check that the licence belongs to you.</p>
+      <label class="lbl" for="dvNida" data-t="nidaNo">NIDA number (20 digits)</label><div class="field"><input id="dvNida" inputmode="numeric" autocomplete="off" placeholder="19900101 12345 67890 12" maxlength="26"></div>
+      <p class="err" id="dvErr2" hidden></p><button class="go" id="dvVerifyNida" data-t="verifyNida">Verify with NIDA</button>
+    </div>
+    <div class="pv" data-dv="3" hidden>
+      <h1 data-t="dv3">Your vehicle</h1>
+      <div class="lbl" data-t="category">Category</div>
+      <div class="chips"><button data-tier="small" aria-pressed="false">Small Oii</button><button data-tier="normal" aria-pressed="false">Normal Oii</button><button data-tier="large" aria-pressed="false">Large Oii</button><button data-tier="lux" aria-pressed="false">Lux Oii</button><button data-tier="delivery" aria-pressed="false">Delivery Oii</button></div>
+      <label class="lbl" for="dvCar" data-t="makeModel">Make, model and colour</label><div class="field"><input id="dvCar" placeholder="Toyota IST, white" maxlength="40"></div>
+      <label class="lbl" for="dvPlate" data-t="plateNo">Number plate</label><div class="field"><input id="dvPlate" placeholder="T 123 ABC" maxlength="12"></div>
+      <p class="err" id="dvErr3" hidden></p><button class="go" id="dvNext3" data-t="next">Continue</button>
+    </div>
+    <div class="pv" data-dv="4" hidden>
+      <h1 data-t="dv4">Five photos of your vehicle</h1>
+      <div class="shots" id="dvShots"></div>
+      <p class="err" id="dvErr4" hidden></p><button class="go" id="dvSubmit" data-t="submitApp">Submit application</button>
+    </div>
+    <div class="pv" data-dv="5" id="dvProf" hidden></div>
+    <p class="fine" id="dvNote" data-t="dvNote">Prototype: nothing is checked, uploaded or stored. Use made-up numbers, not your real ones.</p>
+  </div>
+
+  <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><div><p id="dlgMsg"></p><button class="go" id="dlgOk">OK</button></div></div>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
