@@ -415,7 +415,8 @@ html,body{overscroll-behavior:none}
 
   <style>
   #onb{z-index:8;justify-content:center;gap:14px}
-  #onb .wm{font:italic 400 3.4rem/1 var(--display)}
+  #onb .wm{font:italic 400 3.4rem/1 var(--display);text-align:center}
+  #onb [data-ob="1"]>h1,#onb [data-ob="1"]>.sub{text-align:center}
   .obtop{position:absolute;top:max(14px,env(safe-area-inset-top));right:18px}
   .role{padding:18px 16px}
   </style>
@@ -423,7 +424,7 @@ html,body{overscroll-behavior:none}
     <div class="obtop"><button class="sq" id="obLang" aria-label="Switch language">SW</button></div>
     <div class="pv" data-ob="1">
       <div class="wm">Oii</div>
-      <h1 data-t="obTitle">Welcome to Oii</h1><p class="sub" data-t="obSub">Create your account to get started.</p>
+      <h1 data-t="obTitle">Welcome</h1><p class="sub" data-t="obSub">Create your account to get started.</p>
       <label class="lbl" for="obName" data-t="obName">Full name</label><div class="field"><input id="obName" autocomplete="name" maxlength="40"></div>
       <label class="lbl" for="obPhone" data-t="obPhone">Mobile number</label><div class="field"><span>+255</span><input id="obPhone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="712 345 678" maxlength="13"></div>
       <p class="err" id="obErr" hidden></p>
